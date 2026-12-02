@@ -90,7 +90,7 @@
                 </div>
             </div>
 
-            <button class="btn btn-primary text-white mt-16" :disabled="!device || running[device] || !adb_available" @click="start_scrcpy">
+            <button class="btn btn-primary text-white mt-16 min-h-12 h-auto py-2 text-base max-w-full whitespace-normal" :disabled="!device || running[device] || !adb_available" @click="start_scrcpy">
                 <span v-if="is_starting(device)" class="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" aria-hidden="true"></span>
                 <icon v-else name="play" size="20x20" />
                 <span>{{ is_starting(device) ? $t('launch_starting_action') : $t('start') }}</span>

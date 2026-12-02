@@ -137,10 +137,10 @@ async function compact_screen(page, minimum) {
             const style = getComputedStyle(element);
             return { height: element.getBoundingClientRect().height, minimum: parseFloat(style.minHeight),
                 scroll: element.scrollHeight, client: element.clientHeight,
-                small: element.classList.contains("h-6"), navigation: element.classList.contains("w-12") };
+                small: element.classList.contains("h-6"), navigation: element.classList.contains("w-12"), primary: element.classList.contains("min-h-12") };
         });
         if (control.small) expect(control.height).toBeCloseTo(minimum * 0.75, 1);
-        else if (control.navigation) expect(control.height).toBeGreaterThanOrEqual(minimum * 1.5 - 1);
+        else if (control.navigation || control.primary) expect(control.height).toBeGreaterThanOrEqual(minimum * 1.5 - 1);
         else {
             expect(control.minimum).toBeCloseTo(minimum, 1);
             expect(control.height).toBeGreaterThanOrEqual(minimum - 1);
@@ -203,6 +203,10 @@ for (const scenario of [
         await display.locator('input[type="checkbox"]').first().check();
         await page.getByRole("checkbox", { name: messages.record_screen, exact: true }).check();
         await compact_screen(page, minimum);
+        const primary = await page.getByRole("button", { name: messages.start, exact: true }).boundingBox();
+        const secondary = await page.getByRole("button", { name: messages.connect_wirelessly, exact: true }).boundingBox();
+        expect(primary.height).toBeGreaterThanOrEqual(minimum * 1.5 - 1);
+        expect(primary.height).toBeGreaterThan(secondary.height);
         await mkdir("../artifacts", { recursive: true });
         const config = page.locator(".card").filter({ has: page.getByRole("button", { name: messages.start, exact: true }) });
         await config.screenshot({ path: `../artifacts/compact-app-config-${scenario.language}.png`, animations: "disabled" });

@@ -774,7 +774,10 @@ Wirelessly button's proportions, with readable contents and aligned controls.
 Implemented with shared two-rem (32 px at default text size) button/field/select
 proportions, wrapping labels and recording-path controls. The update action keeps
 its toggle-matched 1.5 rem, and return navigation retains room for the original
-45 px icon. Ten focused sizing cases cover normal/narrow/larger-text layouts in
+45 px icon. At the owner's request, **Start SCRCPY** remains a larger primary
+action with a three-rem (48 px at default text size) minimum and normal body-sized
+text; it can grow for wrapped labels. Ten focused sizing cases cover normal,
+narrow, and larger-text layouts in
 English, Italian, and Japanese, alongside the passing broader headless suite.
 Theme, typography, focus styling, full selectable path values, and toggle/range/
 radio/checkbox sizes are preserved. See the December 1 development checkpoint.

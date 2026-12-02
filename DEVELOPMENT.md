@@ -164,6 +164,13 @@ and the installed app was not replaced. The shared ADB server remained PID 44996
 the disposable SDK folders were absent, and the headless test server was stopped.
 This documentation-only checkpoint does not alter the tested executable.
 
+Owner refinement after v26: **Start SCRCPY** keeps a three-rem (48 px at default
+text size) minimum, body-sized text, and wrapping/automatic height as the primary
+launch action. Other ordinary controls keep their two-rem proportions. Seventeen
+focused compact-control/startup cases passed, including the larger launch target
+in English, Italian, and Japanese at normal/narrow/larger-text sizes. The updated
+configuration screenshot was reviewed offscreen; no phone or desktop was used.
+
 API references, not copied implementations:
 [Rust file locking](https://doc.rust-lang.org/stable/std/fs/struct.File.html#method.try_lock),
 [Microsoft WOW64 support and DLL restrictions](https://learn.microsoft.com/en-us/windows/win32/winprog64/running-32-bit-applications),

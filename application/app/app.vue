@@ -18,8 +18,8 @@ useHead({
 </script>
 
 <style>
-/* Keep the explicitly smaller update action and large reply-icon navigation. */
-:root .btn:not(.h-6):not(.w-12) {
+/* Keep explicit smaller/taller actions and large reply-icon navigation. */
+:root .btn:not(.h-6):not(.w-12):not(.min-h-12) {
   min-height: 2rem;
   height: auto;
   max-width: 100%;

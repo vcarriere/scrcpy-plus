@@ -240,7 +240,8 @@ and password helper are not replaced or imported.
     These are individual Wi-Fi/headless measurements. Recovery/parity cases are
     still listed separately in the backlog; no failed password is retried.
 29. Buttons, text fields and selectors now use compact dimensions based on
-    Connect Wirelessly. Long labels can wrap. The manual update action stays
+    Connect Wirelessly. Start SCRCPY remains a larger primary action. Long labels
+    can wrap. The manual update action stays
     matched to its toggle; return arrows retain space for the existing icon.
     Check narrow windows, larger text, keyboard focus, and full path selection.
 30. Italian and Japanese cover the current settings, version/cache actions,
