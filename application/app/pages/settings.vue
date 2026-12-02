@@ -2,13 +2,13 @@
     <div class="p-8">
         <!--   Header   -->
         <div class="card bg-base-200 w-full mb-8">
-            <div class="p-8 flex">
+            <div class="p-8 flex items-start gap-4">
                 <NuxtLink to="/">
-                    <button class="btn btn-primary w-12">
+                    <button class="btn btn-primary w-12 shrink-0">
                         <icon name="reply" size="45x45" />
                     </button>
                 </NuxtLink>
-                <p class="text-3xl ml-4 mt-1">{{ $t('settings') }}</p>
+                <p class="text-3xl min-w-0 break-words mt-1">{{ $t('settings') }}</p>
             </div>
         </div>
 
@@ -17,7 +17,7 @@
             <div class="card-body">
                 
                 <p>{{ $t('language') }}</p>
-                <select class="select w-full" @change="set_language($event); setLocale($event.target.value)">
+                <select class="select select-sm text-base min-h-8 h-8 w-full" @change="set_language($event); setLocale($event.target.value)">
                     <option value="en" :selected="locale == 'en'">English</option>
                     <option value="it" :selected="locale == 'it'">Italiano</option>
                     <option value="ja" :selected="locale == 'ja'">日本語</option>
@@ -53,7 +53,7 @@
                         <input type="checkbox" class="toggle checkbox-primary mr-2 shrink-0" :checked="auto_install[tool]" :disabled="binary_busy" @change="update_tool_auto(tool, $event)" />
                         <span>{{ $t(`tool_auto_${tool}`) }}</span>
                     </label>
-                    <p>{{ $t('tool_auto_sdk') }} <a href="https://developer.android.com/studio/terms" class="link link-primary" @click.prevent="open_sdk_terms">Android SDK License Agreement</a>.</p>
+                    <p>{{ $t('tool_auto_sdk') }} <a href="https://developer.android.com/studio/terms" class="link link-primary" @click.prevent="open_sdk_terms">{{ $t('sdk_license_title') }}</a>.</p>
                     <p>{{ $t('tool_auto_compatibility') }}</p>
                     <p v-if="tool_update_error" class="text-error break-words" role="alert">{{ tool_update_error }}</p>
                 </div>
@@ -63,17 +63,17 @@
                 <div class="card-body min-w-0">
                     <div v-for="bin in binaries" :key="bin.key" class="mb-4">
                         <label :for="bin.key">{{ $t(bin.title) }}</label>
-                        <div class="flex flex-wrap gap-2">
-                            <input :id="bin.key" type="text" class="input flex-1 basis-56 min-w-0" readonly :value="binary_status[bin.key]?.path || paths[bin.key]" :placeholder="$t('loading')" :aria-describedby="`${bin.key}_status`" />
-                            <button class="btn btn-primary text-white" :disabled="binary_busy || !!installation.busy" @click="pick_binary(bin)">{{ $t('browse') }}</button>
-                            <button v-if="paths[bin.key]" class="btn text-white" :disabled="binary_busy || !!installation.busy" @click="clear_binary(bin)">{{ $t('reset') }}</button>
+                        <div class="flex flex-wrap items-start gap-2">
+                            <input :id="bin.key" type="text" class="input input-sm text-base min-h-8 h-8 flex-1 basis-56 min-w-0" readonly :value="binary_status[bin.key]?.path || paths[bin.key]" :title="binary_status[bin.key]?.path || paths[bin.key]" :placeholder="$t('loading')" :aria-describedby="`${bin.key}_status`" />
+                            <button class="btn btn-primary text-white max-w-full min-h-8 h-auto py-1 whitespace-normal" :disabled="binary_busy || !!installation.busy" @click="pick_binary(bin)">{{ $t('browse') }}</button>
+                            <button v-if="paths[bin.key]" class="btn text-white max-w-full min-h-8 h-auto py-1 whitespace-normal" :disabled="binary_busy || !!installation.busy" @click="clear_binary(bin)">{{ $t('reset') }}</button>
                         </div>
                         <p :id="`${bin.key}_status`" class="mt-2" :class="binary_status[bin.key]?.available === false ? 'text-error' : ''">{{ binary_status[bin.key] ? $t(binary_message(binary_status[bin.key])) : $t('loading') }}</p>
                         <p v-if="binary_status[bin.key]?.invalid" class="text-error break-all" role="alert">{{ $t('binary_invalid_override') }} {{ binary_status[bin.key].requested }}</p>
                     </div>
                     <p v-if="binary_error" class="text-error break-words" role="alert">{{ binary_error }}</p>
-                    <NuxtLink to="/scrcpy_manager">
-                        <button class="btn btn-primary text-white">{{ $t('manage_versions') }}</button>
+                    <NuxtLink to="/scrcpy_manager" class="max-w-full">
+                        <button class="btn btn-primary text-white max-w-full min-h-8 h-auto py-1 whitespace-normal">{{ $t('manage_versions') }}</button>
                     </NuxtLink>
                 </div>
             </div>
@@ -135,7 +135,7 @@ export default {
                     else localStorage.setItem('setting.adb_sdk_license', previous_license);
                 } catch {}
                 event.target.checked = previous;
-                this.tool_update_error = 'Could not save the update preference.';
+                this.tool_update_error = this.$t('tool_error_save_preference');
             }
         },
         updateSetting(key, event) {
@@ -172,7 +172,7 @@ export default {
                     if (previous_auto === null) localStorage.removeItem(auto_key);
                     else localStorage.setItem(auto_key, previous_auto);
                     await invoke('activate_tool_paths', { scrcpyPath: previous.scrcpy_path || null, adbPath: previous.adb_path || null });
-                } catch { throw new Error('Could not restore the previous executable settings. Check Advanced settings before starting SCRCPY.'); }
+                } catch { throw new Error(this.$t('tool_error_restore_settings')); }
                 throw error;
             }
             await this.refresh_binary_paths();

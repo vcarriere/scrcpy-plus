@@ -8,7 +8,7 @@
                 <icon class="mr-2" size="20x20" name="download" />
                 <span>{{ $t('download') }}</span>
             </button>
-            <p v-if="installation.error" class="text-error break-words" role="alert">{{ installation.error }}</p>
+            <p v-if="installation.error" class="text-error break-words" role="alert">{{ install_message(installation.error) }}</p>
             <p v-if="installation.preserved" role="status">{{ $t('install_custom_preserved') }}</p>
         </div>
     </div>
@@ -34,6 +34,7 @@ export default {
         }
     },
     methods: {
+        install_message(message) { return format_tool_install_message(message, key => this.$t(key)); },
         async download() {
             if (this.installation.busy) return;
             try {

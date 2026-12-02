@@ -58,14 +58,13 @@ export default {
     },
     methods: {
         install_message(state) {
-            return {
-                busy: 'Installation will wait until current sessions finish.', custom_executable: 'The custom executable was kept. Select a managed version to use automatic installation.',
-                control_compatibility: 'Automatic unlock and screen switching require scrcpy 5.0.1. This update needs a manual choice.',
-                sdk_license: 'Enable automatic ADB installation in Advanced settings to accept the Android SDK terms.',
-                version_unknown: 'The installed version could not be verified. Select a version manually.',
-                selection_changed: 'The executable selection changed. Check versions again.', error: 'Automatic installation failed; the selected version was kept. You can retry in Manage versions.',
-                installed: 'Update installed.',
-            }[state] || '';
+            const key = {
+                busy: 'tool_install_busy', custom_executable: 'tool_install_custom_executable',
+                control_compatibility: 'tool_install_control_compatibility', sdk_license: 'tool_install_sdk_license',
+                version_unknown: 'tool_install_version_unknown', selection_changed: 'tool_install_selection_changed',
+                error: 'tool_install_error', installed: 'tool_install_installed',
+            }[state];
+            return key ? this.$t(key, { version: '5.0.1' }) : '';
         },
         open() {
             openUrl(this.updates.release_url);

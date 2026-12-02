@@ -1,14 +1,13 @@
 <template>
     <dialog ref="version_dialog" class="modal" aria-labelledby="version-change-title" @cancel="cancel" @close="cancel">
         <div class="modal-box min-w-0">
-            <h2 id="version-change-title" class="font-bold text-lg">{{ confirmation.downgrade ? `Downgrade ${name}?` : `Change ${name} version?` }}</h2>
-            <p class="py-4 break-words">{{ confirmation.current }} → {{ confirmation.target }}</p>
-            <p v-if="confirmation.downgrade">An older version may have compatibility or security problems.</p>
-            <p v-else>The current or requested version could not be verified. Check the executable before continuing.</p>
-            <p class="mt-2">Automatic installation of {{ name }} updates will be disabled after a successful version change. Automatic update checks will keep their current setting.</p>
+            <h2 id="version-change-title" class="font-bold text-lg">{{ $t(confirmation.downgrade ? 'version_downgrade_title' : 'version_change_title', { tool: name }) }}</h2>
+            <p class="py-4 break-words">{{ confirmation.current === 'Unknown' ? $t('tool_version_unknown') : confirmation.current }} → {{ confirmation.target === 'Unknown' ? $t('tool_version_unknown') : confirmation.target }}</p>
+            <p>{{ $t(confirmation.downgrade ? 'version_downgrade_warning' : 'version_change_unverified') }}</p>
+            <p class="mt-2">{{ $t('version_change_auto', { tool: name }) }}</p>
             <div class="modal-action flex-wrap gap-2">
                 <button class="btn" autofocus @click="answer(false)">{{ $t('cancel') }}</button>
-                <button class="btn btn-primary text-white" @click="answer(true)">{{ confirmation.downgrade ? 'Downgrade' : 'Use this version' }}</button>
+                <button class="btn btn-primary text-white" @click="answer(true)">{{ $t(confirmation.downgrade ? 'version_downgrade_action' : 'tool_use_version') }}</button>
             </div>
         </div>
     </dialog>

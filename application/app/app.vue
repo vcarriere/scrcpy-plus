@@ -16,3 +16,28 @@ useHead({
   }
 })
 </script>
+
+<style>
+/* Keep the explicitly smaller update action and large reply-icon navigation. */
+:root .btn:not(.h-6):not(.w-12) {
+  min-height: 2rem;
+  height: auto;
+  max-width: 100%;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  white-space: normal;
+}
+
+:root .input,
+:root .select {
+  min-height: 2rem;
+  height: 2rem;
+  line-height: 1.5;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+:root .modal-action {
+  flex-wrap: wrap;
+}
+</style>

@@ -8,6 +8,19 @@ const installation = reactive({ busy: "", error: "", preserved: false, tool: "sc
 export function useScrcpyInstallation() { return installation; }
 export function useToolInstallation() { return installation; }
 
+// Localize known frontend messages without changing native diagnostic details.
+export function format_tool_install_message(message: string, translate: (key: string) => string) {
+  const prefix = message.startsWith("Error: ") ? "Error: " : "";
+  const messages: Record<string, string> = {
+    "Could not restore the previous executable settings. Check Advanced settings before starting SCRCPY.": "tool_error_restore_settings",
+    "A tool installation is already running.": "tool_error_install_busy",
+    "Older ADB versions could not be compressed. The selected version is ready to use.": "tool_error_cache_selected_ready",
+    "No build available for this platform": "tool_error_no_build",
+  };
+  const key = messages[message.slice(prefix.length)];
+  return key ? prefix + translate(key) : message;
+}
+
 // Release assets look like scrcpy-win64-vX.zip or scrcpy-linux-x86_64-vX.tar.gz
 export function find_scrcpy_asset(assets: any[], os: string, arch: string) {
   const platforms: Record<string, string> = { x86: "win32", x86_64: "win64", aarch64: "winarm64" };

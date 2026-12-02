@@ -35,8 +35,8 @@
                         <input type="checkbox" class="checkbox checkbox-primary" v-model="record_screen" />
                         <p class="ml-2 text-white">{{ $t('record_screen') }}</p>
                     </label>
-                    <div v-if="record_screen" class="flex gap-2">
-                        <input type="text" class="input input-bordered w-full" readonly :value="record_path" :placeholder="$t('choose_recording_file')" />
+                    <div v-if="record_screen" class="flex flex-wrap items-start gap-2">
+                        <input type="text" class="input input-bordered flex-1 basis-48 min-w-0" readonly :value="record_path" :placeholder="$t('choose_recording_file')" />
                         <button class="btn btn-primary text-white" @click="pick_record_path">{{ $t('browse') }}</button>
                     </div>
                     <label v-for="option in window_options" :key="option.arg" class="flex cursor-pointer">
@@ -93,7 +93,7 @@
             <button class="btn btn-primary text-white mt-16" :disabled="!device || running[device] || !adb_available" @click="start_scrcpy">
                 <span v-if="is_starting(device)" class="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" aria-hidden="true"></span>
                 <icon v-else name="play" size="20x20" />
-                <span>{{ is_starting(device) ? 'Starting SCRCPY…' : $t('start') }}</span>
+                <span>{{ is_starting(device) ? $t('launch_starting_action') : $t('start') }}</span>
             </button>
         </div>
     </div>

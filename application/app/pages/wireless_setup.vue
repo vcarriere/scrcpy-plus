@@ -6,11 +6,11 @@
         <!--   Header   -->
         <div class="card bg-base-200 w-full mb-8">
             <div class="p-8">
-                <div class="flex">
-                    <button class="btn btn-primary w-12" @click="$router.go(-1)">
+                <div class="flex items-start gap-4">
+                    <button class="btn btn-primary w-12 shrink-0" @click="$router.go(-1)">
                         <icon name="reply" size="45x45" />
                     </button>
-                    <p class="text-3xl ml-4 mt-1">{{ $t('wcs_title') }}</p>
+                    <p class="text-3xl min-w-0 break-words mt-1">{{ $t('wcs_title') }}</p>
                 </div>
 
                 <p class="mt-8">{{ $t('wcs_subtitle') }}</p>

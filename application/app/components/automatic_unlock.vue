@@ -1,58 +1,58 @@
 <template>
-    <section class="collapse collapse-arrow bg-base-300" aria-label="Automatic unlock">
-        <input type="checkbox" aria-label="Show automatic unlock controls" />
-        <div class="collapse-title text-white">Automatic unlock</div>
+    <section class="collapse collapse-arrow bg-base-300" :aria-label="$t('unlock_title')">
+        <input type="checkbox" :aria-label="$t('unlock_show_controls')" />
+        <div class="collapse-title text-white">{{ $t('unlock_title') }}</div>
         <div class="collapse-content space-y-3 min-w-0">
-            <p>Unlock this phone at startup and when it locks again during your SCRCPY session.</p>
-            <p v-if="!verified">Select a verified, connected device to configure automatic unlock.</p>
+            <p>{{ $t('unlock_description') }}</p>
+            <p v-if="!verified">{{ $t('unlock_select_device') }}</p>
             <template v-else>
                 <div role="status" aria-live="polite" :aria-busy="busy === 'inspect'">
-                    <p class="text-white">Detected unlock method: {{ method_label }}</p>
-                    <p v-if="observation?.user !== null && observation?.user !== undefined">Android user: {{ observation.user }}</p>
-                    <p v-if="observation?.enrolled">Saved credential: Password</p>
-                    <p v-if="observation?.blocked && !['credential_record_unavailable', 'method_changed'].includes(observation.reason)" class="text-white">Automatic unlock is paused. Unlock this phone manually once to recover.</p>
+                    <p class="text-white">{{ $t('unlock_detected_method', { method: method_label }) }}</p>
+                    <p v-if="observation?.user !== null && observation?.user !== undefined">{{ $t('unlock_android_user', { user: observation.user }) }}</p>
+                    <p v-if="observation?.enrolled">{{ $t('unlock_saved_password') }}</p>
+                    <p v-if="observation?.blocked && !['credential_record_unavailable', 'method_changed'].includes(observation.reason)" class="text-white">{{ $t('unlock_paused') }}</p>
                     <p v-else-if="observation?.enabled">{{ session_label }}</p>
                     <p v-if="reason_label">{{ reason_label }}</p>
                 </div>
                 <p v-if="observation && !password_supported">{{ unsupported_message }}</p>
                 <button class="btn btn-primary text-white max-w-full min-h-10 h-auto py-2 whitespace-normal" :disabled="!adb_available || !!busy" @click="check()">
-                    {{ busy === 'inspect' ? 'Checking…' : 'Check unlock method' }}
+                    {{ $t(busy === 'inspect' ? 'unlock_checking' : 'unlock_check_method') }}
                 </button>
                 <template v-if="observation?.active">
-                    <p>Stop this session before changing its unlock settings. Stop remains available while the mirror is closed for private entry.</p>
+                    <p>{{ $t('unlock_stop_hint') }}</p>
                     <button class="btn btn-primary text-white max-w-full min-h-10 h-auto py-2 whitespace-normal"
-                        :disabled="(!!busy && busy !== 'inspect') || observation.state === 'stopping'" @click="stop_session">{{ busy === 'stop' || observation.state === 'stopping' ? 'Stopping…' : 'Stop session' }}</button>
+                        :disabled="(!!busy && busy !== 'inspect') || observation.state === 'stopping'" @click="stop_session">{{ $t(busy === 'stop' || observation.state === 'stopping' ? 'unlock_stopping' : 'unlock_stop_session') }}</button>
                 </template>
                 <template v-if="observation?.enrolled">
                     <label class="flex cursor-pointer">
                         <input type="checkbox" class="checkbox checkbox-primary shrink-0" :checked="observation.enabled"
                             :disabled="!adb_available || !!busy || observation.active || ((!password_supported || observation.reason === 'method_changed') && !observation.enabled)" @change="set_enabled($event.target.checked)" />
-                        <span class="ml-2 text-white">Automatically unlock this device</span>
+                        <span class="ml-2 text-white">{{ $t('unlock_enable') }}</span>
                     </label>
                     <div class="flex flex-wrap gap-2">
-                        <button v-if="password_supported && !editing" class="btn btn-primary text-white max-w-full min-h-10 h-auto py-2 whitespace-normal" :disabled="!!busy || observation.active" @click="editing = true">Replace saved password</button>
-                        <button class="btn btn-primary text-white max-w-full min-h-10 h-auto py-2 whitespace-normal" :disabled="!!busy || !adb_available || observation.active" @click="remove()">Remove saved password</button>
+                        <button v-if="password_supported && !editing" class="btn btn-primary text-white max-w-full min-h-10 h-auto py-2 whitespace-normal" :disabled="!!busy || observation.active" @click="editing = true">{{ $t('unlock_replace_password') }}</button>
+                        <button class="btn btn-primary text-white max-w-full min-h-10 h-auto py-2 whitespace-normal" :disabled="!!busy || !adb_available || observation.active" @click="remove()">{{ $t('unlock_remove_password') }}</button>
                     </div>
                 </template>
                 <form v-if="password_supported && !observation.active && (!observation.enrolled || editing)" class="space-y-3" autocomplete="off" @submit.prevent="enroll">
                     <label class="block">
-                        <span class="text-white">Device password</span>
+                        <span class="text-white">{{ $t('unlock_password') }}</span>
                         <input ref="password_field" v-model="password" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off"
                             class="input input-bordered w-full" minlength="4" maxlength="64" :disabled="!!busy" required />
                     </label>
                     <label class="block">
-                        <span class="text-white">Confirm device password</span>
+                        <span class="text-white">{{ $t('unlock_password_confirm') }}</span>
                         <input v-model="confirmation" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off"
                             class="input input-bordered w-full" minlength="4" maxlength="64" :disabled="!!busy" required />
                     </label>
-                    <p>Use 4–64 printable ASCII characters. Passwords are protected by your operating system and are never included in saved SCRCPY settings.</p>
+                    <p>{{ $t('unlock_password_help') }}</p>
                     <div class="flex flex-wrap gap-2">
-                        <button type="submit" class="btn btn-primary text-white max-w-full min-h-10 h-auto py-2 whitespace-normal" :disabled="!!busy || !adb_available">{{ busy === 'enroll' ? 'Saving…' : 'Save password' }}</button>
-                        <button type="button" class="btn max-w-full min-h-10 h-auto py-2" :disabled="!!busy" @click="cancel">Cancel</button>
+                        <button type="submit" class="btn btn-primary text-white max-w-full min-h-10 h-auto py-2 whitespace-normal" :disabled="!!busy || !adb_available">{{ $t(busy === 'enroll' ? 'unlock_saving' : 'unlock_save_password') }}</button>
+                        <button type="button" class="btn max-w-full min-h-10 h-auto py-2" :disabled="!!busy" @click="cancel">{{ $t('cancel') }}</button>
                     </div>
                 </form>
-                <p>Private entry requires Turn off phone screen. SCRCPY closes the mirror during password entry and reopens it after verification. Recording and capture options cannot be used with automatic unlock.</p>
-                <p>Currently supported: Windows, Android 15 or later, and the direct scrcpy 5.0.1 executable with its matching server. PIN and pattern playback will come later. Fingerprint and face prompts must be completed on the phone.</p>
+                <p>{{ $t('unlock_private_entry') }}</p>
+                <p>{{ $t('unlock_supported', { version: '5.0.1' }) }}</p>
             </template>
             <p v-if="error" class="text-error break-words" role="alert">{{ error }}</p>
         </div>
@@ -72,30 +72,29 @@ export default {
         verified() { return !!this.device && !!this.selection?.identity && this.selection.serial === this.device; },
         password_supported() { return this.verified && this.adb_available && this.observation?.method === "password" && this.observation.supported === true; },
         method_label() {
-            return { password: "Password", pin: "PIN", pattern: "Pattern", none: "No secure credential", unknown: "Unknown" }[this.observation?.method] || "Unknown";
+            const key = { password: 'unlock_method_password', pin: 'unlock_method_pin', pattern: 'unlock_method_pattern', none: 'unlock_method_none', unknown: 'unlock_method_unknown' }[this.observation?.method] || 'unlock_method_unknown';
+            return this.$t(key);
         },
         unsupported_message() {
-            if (["pin", "pattern"].includes(this.observation.method)) return "This unlock method was detected, but automatic playback currently supports passwords only.";
-            if (this.observation.method === "none") return "No secure device credential was detected. Automatic password input is disabled.";
-            if (this.observation.method === "unknown") return "The unlock method could not be verified. Automatic input is disabled.";
-            return "Automatic password unlock is unavailable for this device or operating system.";
+            if (["pin", "pattern"].includes(this.observation.method)) return this.$t('unlock_unsupported_type');
+            if (this.observation.method === "none") return this.$t('unlock_unsupported_none');
+            if (this.observation.method === "unknown") return this.$t('unlock_unsupported_unknown');
+            return this.$t('unlock_unsupported_device');
         },
         session_label() {
-            return {
-                preparing: "Preparing private password entry…", unlocking: "Entering the password privately…",
-                monitoring: "Automatic unlock is monitoring this session.", waiting: "Waiting for the password screen.",
-                unavailable: "Automatic unlock is unavailable. Unlock the phone manually.",
-                blocked: "Automatic unlock is paused. Unlock this phone manually once to recover.",
-                stopping: "Stopping this session…",
-            }[this.observation?.state] || "Automatic unlock is enabled for this device.";
+            const key = {
+                preparing: 'unlock_session_preparing', unlocking: 'unlock_session_unlocking',
+                monitoring: 'unlock_session_monitoring', waiting: 'unlock_session_waiting',
+                unavailable: 'unlock_session_unavailable', blocked: 'unlock_paused', stopping: 'unlock_session_stopping',
+            }[this.observation?.state] || 'unlock_session_enabled';
+            return this.$t(key);
         },
         reason_label() {
-            return {
-                credential_record_unavailable: "The saved password record is unavailable. Remove it and enroll a new password.",
-                method_changed: "The device unlock method changed. Replace the saved password before enabling automatic unlock again.",
-                screen_off_unavailable: "Waiting for the phone screen to turn off. The password is not being retried.",
-                new_lock_episode: "The phone locked again. Preparing a guarded unlock.",
-            }[this.observation?.reason] || "";
+            const key = {
+                credential_record_unavailable: 'unlock_reason_credential_record_unavailable', method_changed: 'unlock_reason_method_changed',
+                screen_off_unavailable: 'unlock_reason_screen_off_unavailable', new_lock_episode: 'unlock_reason_new_lock_episode',
+            }[this.observation?.reason];
+            return key ? this.$t(key) : "";
         }
     },
     watch: {
@@ -157,9 +156,7 @@ export default {
                 if (action !== "inspect") this.cancel();
             } catch (e) {
                 if (!this.ready || request !== this.request || target !== this.target) return;
-                this.error = action === "inspect" ? "Could not check the unlock method. Check the selected connection and try again."
-                    : action === "stop" ? "Could not stop the session. Check the selected connection and try again."
-                    : "Could not save this change. Check the connection and supported password requirements, then try again.";
+                this.error = this.$t(action === "inspect" ? 'unlock_error_inspect' : action === "stop" ? 'unlock_error_stop' : 'unlock_error_save');
                 if (action === "inspect") this.apply({ ...this.observation, method: "unknown", supported: false, state: "unavailable" });
                 this.clear_password();
             } finally {
@@ -171,8 +168,8 @@ export default {
         },
         async enroll() {
             if (!this.password_supported || this.busy || this.observation.active) return;
-            if (!/^[\x20-\x7e]{4,64}$/.test(this.password)) { this.error = "Use 4–64 printable ASCII characters."; return; }
-            if (this.password !== this.confirmation) { this.error = "The passwords do not match."; return; }
+            if (!/^[\x20-\x7e]{4,64}$/.test(this.password)) { this.error = this.$t('unlock_password_invalid'); return; }
+            if (this.password !== this.confirmation) { this.error = this.$t('unlock_password_mismatch'); return; }
             const args = { selection: { ...this.selection }, password: this.password, confirmation: this.confirmation };
             this.clear_password();
             await this.perform("enroll", "enroll_unlock", args);

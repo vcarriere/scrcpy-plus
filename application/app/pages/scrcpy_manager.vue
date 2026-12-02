@@ -1,37 +1,37 @@
 <template>
     <div class="p-8">
         <div class="card bg-base-200 w-full mb-8">
-            <div class="p-8 flex">
+            <div class="p-8 flex items-start gap-4">
                 <NuxtLink to="/settings">
-                    <button class="btn btn-primary w-12">
+                    <button class="btn btn-primary w-12 shrink-0">
                         <icon name="reply" size="45x45" />
                     </button>
                 </NuxtLink>
-                <p class="text-3xl ml-4 mt-1">{{ $t('manage_versions') }}</p>
+                <p class="text-3xl mt-1 min-w-0 break-words">{{ $t('manage_versions') }}</p>
             </div>
         </div>
 
         <div class="card bg-base-200 w-full mb-8">
             <div class="card-body">
                 <p class="card-title text-white">scrcpy</p>
-                <p>Automatic unlock and protected-screen switching currently require scrcpy 5.0.1.</p>
+                <p>{{ $t('tool_control_compatibility', { version: '5.0.1' }) }}</p>
                 <p v-if="loading">{{ $t('loading') }}</p>
                 <p v-else-if="error" class="text-error">{{ $t('fetch_failed') }}: {{ error }}</p>
 
                 <div v-for="rel, i in releases" :key="`${rel.tag_name}:${rel.installed?.scrcpy_path || ''}`" class="flex flex-wrap items-center justify-between gap-4">
                     <div class="min-w-0 break-words">
                         <p class="text-lg">{{ rel.tag_name }}</p>
-                        <p v-if="rel.installed">Kept locally</p>
+                        <p v-if="rel.installed">{{ $t('tool_kept_local') }}</p>
                         <p v-else-if="!rel.asset" class="opacity-50">{{ $t('no_build_available') }}</p>
                     </div>
                     <span v-if="is_active(rel)" class="badge badge-primary text-white">{{ $t('using_this_version') }}</span>
                     <button v-else class="btn text-white" :class="i == 0 ? 'btn-primary' : ''" :disabled="(!rel.asset && !rel.installed) || !!installation.busy" @click="install(rel)">
                         <icon class="mr-2" size="20x20" name="download" />
-                        <span>{{ installation.busy === rel.tag_name && installation.tool === 'scrcpy' && installation.stage !== 'confirming' ? $t('downloading') : rel.installed ? 'Use this version' : $t('download_install') }}</span>
+                        <span>{{ installation.busy === rel.tag_name && installation.tool === 'scrcpy' && installation.stage !== 'confirming' ? $t('downloading') : rel.installed ? $t('tool_use_version') : $t('download_install') }}</span>
                     </button>
                 </div>
 
-                <p v-if="installation.tool === 'scrcpy' && installation.error" class="text-error break-words" role="alert">{{ installation.error }}</p>
+                <p v-if="installation.tool === 'scrcpy' && installation.error" class="text-error break-words" role="alert">{{ install_message(installation.error) }}</p>
                 <p v-if="installation.tool === 'scrcpy' && installation.preserved" role="status">{{ $t('install_custom_preserved') }}</p>
             </div>
         </div>
@@ -41,7 +41,7 @@
         <div v-if="installation.busy && installation.stage !== 'confirming'" class="modal modal-open">
             <div class="modal-box text-center">
                 <span class="loading loading-spinner loading-lg text-primary"></span>
-                <p class="text-xl mt-4">{{ installation.stage === 'restoring' ? 'Restoring…' : installation.stage === 'compacting' ? 'Compressing inactive versions…' : $t('downloading') }}</p>
+                <p class="text-xl mt-4">{{ installation.stage === 'restoring' ? $t('tool_restoring') : installation.stage === 'compacting' ? $t('tool_compressing') : $t('downloading') }}</p>
                 <p class="opacity-50">{{ installation.busy === 'adb-cache' ? 'ADB' : installation.busy }}</p>
             </div>
         </div>
@@ -66,6 +66,7 @@ export default {
         }
     },
     methods: {
+        install_message(message) { return format_tool_install_message(message, key => this.$t(key)); },
         find_asset(assets) {
             return find_scrcpy_asset(assets, this.os, this.arch);
         },
@@ -97,7 +98,7 @@ export default {
                 if (!installed.some(local => compare_tool_versions(local.version, release.tag_name) === 0)) this.releases.push({ tag_name: release.tag_name, asset: this.find_asset(release.assets), installed: null });
             }
             this.releases.sort((first, second) => compare_tool_versions(second.tag_name, first.tag_name) || 0);
-            if (results[0].status === 'rejected') this.error = 'Could not check available scrcpy versions. Kept local versions can still be selected.';
+            if (results[0].status === 'rejected') this.error = this.$t('tool_versions_fetch_failed', { tool: 'scrcpy' });
         } catch (e) {
             this.error = String(e);
         } finally {
