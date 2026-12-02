@@ -151,8 +151,18 @@ English settings, Italian downgrade, and Japanese startup screenshots were
 visually reviewed; a remaining English startup-button label was localized and
 covered by the translated workflow check. The final twelve affected settings/
 locale cases passed again after that correction. No desktop browser or owner
-screen was used. Portable preview
-assembly/manifest verification follows this source checkpoint.
+screen was used.
+
+Portable **v26** is ready at
+`artifacts/adb-controls-preview-v26/Start Test Build.cmd`, built from clean source
+commit `6392c7d1c113b8d0f842a6151eb19117589f3b86`. All **18 manifest hashes**, the
+x64 PE32+ Windows GUI format, and separate
+`me.vcarriere.scrcpy-plus.preview` profile passed verification. Executable SHA-256:
+`6a6b624213b888d8f39928748237e8115d1bf554928f584dbd6f2d2d685ed8ff`.
+The unchanged runtime was copied from verified v25; the preview was not launched
+and the installed app was not replaced. The shared ADB server remained PID 44996,
+the disposable SDK folders were absent, and the headless test server was stopped.
+This documentation-only checkpoint does not alter the tested executable.
 
 API references, not copied implementations:
 [Rust file locking](https://doc.rust-lang.org/stable/std/fs/struct.File.html#method.try_lock),
