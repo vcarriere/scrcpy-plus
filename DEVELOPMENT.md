@@ -62,6 +62,105 @@ device labels/grouping, and full child-process cancellation as backlog work.
 Later checkpoints below record the implemented additions and their distinct
 source, simulated, and live verification limits.
 
+## Compact controls, translations, and managed-tool reliability — December 1, 2026
+
+This pass advances backlog 02, 17, and the translation/update follow-ups in 18.
+No phone input, screen-power operation, desktop capture/control, installed-app
+replacement, or shared ADB start/stop was used. PIN/pattern playback and the
+mirror-window wrapper remain deferred. Native password replay is unchanged.
+
+Controls now share the **Connect Wirelessly** proportions: ordinary buttons,
+text fields, and selectors use a two-rem minimum/height (32 px at the default
+font size), with button height allowed to grow for wrapped labels. Fonts,
+theme, focus indicators, toggle/radio/range sizes, and existing icon designs
+are preserved. The update-check action stays at 1.5 rem to match its toggle;
+return navigation keeps three rem for its original 45 px glyph. Long page
+headings and the recording-path/Browse row wrap within narrow windows. Path
+fields retain their complete selectable values and expose the path as a title.
+
+English, Italian, and Japanese now have **316 matching leaf messages**. This
+fills 32 prior Italian and 43 prior Japanese gaps and adds 138 translated
+messages for version/cache actions, downgrade confirmations, unlock controls,
+validation, and startup progress. Two unused Japanese keys were removed. The
+new `npm run test:locales` checks message syntax, keys, named/list/linked
+parameters, plural branches, markup, and line breaks. Known frontend install
+messages are translated at their display boundary without changing async
+installation/rollback behavior; unknown native/tool details remain verbatim.
+That exact-message mapping needs updating if its source wording changes; native
+structured error codes/localization remain a separate follow-up.
+
+Managed ADB and scrcpy mutations now share a persistent empty `.tool-install.lock`
+in their managed data directory. `File::try_lock` serializes cooperating app
+copies before reuse checks, staging, publication, restore, and compaction.
+Read-only lists remain available. The file is never truncated or unlinked when
+the guard closes; the OS releases the lease on normal exit or process death.
+Windows opens the final reparse point itself and denies delete sharing while
+held. The helper rejects abnormal ancestors/files; Unix also checks opened
+device/inode and rejects hard links. Synthetic subprocess tests prove that
+contention preserves old runtimes/receipts and that graceful/crash exit releases
+the lock. This coordinates new copies sharing that directory; it does not grant
+ownership of older app versions, external tools, or another GUI's selected path.
+Existing in-use-file and active-session safeguards remain necessary.
+
+The first real full-SDK test exposed an installer defect: the Windows header
+check accepted only x64, but Google's verified **Platform-Tools 37.0.3** archive
+contains x86 PE32 `adb.exe`, `AdbWinApi.dll`, and `AdbWinUsbApi.dll`. Their machine
+is `0x014c`, optional-header magic `0x010b`; the PE offsets are 120/224/240.
+Inspection was in memory after the publisher's archive checksum passed. The
+failed install executed no candidate and its disposable staging root was cleaned.
+The corrected check accepts consistent x86 PE32 or x64 PE32+ on supported x64
+Windows, checks bounded headers, and requires both DLL machines to match the
+executable. Unknown/ARM machines, malformed/truncated headers, wrong magic,
+and mismatched DLLs remain rejected before version execution. Linux/macOS
+binary predicates are unchanged. Positive temporary test paths now use a
+canonical parent so normal redirected/macOS temporary paths do not masquerade
+as the intentional link-rejection fixtures.
+
+After that fix, the actual install/compress/restore APIs passed three complete
+SDK round trips in a disposable directory. The official download was 8,188,601
+bytes with Google's published SHA-1
+`7fea85bc18d0480bc81d3603952d666f49496e5a`. All **14 package/receipt files** were
+hashed before and after each round trip. Unpacked footprint was **17,859,871
+bytes**; the retained archive plus manifest was **8,403,861 bytes**, saving
+**52.95%**. Reconstruction/receipt checks took **1.687/1.662/1.678 s**; explicit
+restore including native version validation took **2.043/1.962/2.053 s** in the
+debug test build. Initial compression plus validation took 9.087 s; reusing the
+retained archive on later compactions took 3.959/4.027 s. The existing two-second
+archive-reconstruction gate passed, while complete restore straddled two seconds.
+Do not equate that gate with guaranteed two-second activation. Selected tools,
+credentials, phone state, and the shared server were untouched; the only SDK
+execution was `adb --version`, and the disposable SDK was removed. Full preview
+selection/restart and broader platform acceptance remain open. The local report
+is `artifacts/adb-full-package-acceptance-20261201.json`.
+
+Tooling was checked against official release metadata: Rust **1.100.1** replaces
+1.100.0, Node **26.14.0** updates the project's established Node 26 LTS line,
+and Nuxt **4.7.1** / Playwright **1.65.2** update their compatible patch releases
+with the npm lockfile. DaisyUI 4 remains for the existing accepted theme/API;
+the scrcpy 5.0.1 protocol pin and Java 8 ART compatibility target remain intact.
+The native suite passed **157 tests** with **33 explicit environment/fixture
+tests ignored**; the official-header inspection and full-SDK acceptance passed
+separately. All **10 locale validation checks** and **139 headless UI cases**
+passed, including translated storage-failure recovery feedback, downgrade
+cancellation, unlock validation, startup progress, compact paths, keyboard
+operation, larger text and advanced-control scroll anchoring. The first new
+sizing assertions sampled DaisyUI's finite button animation mid-scale; the test
+now waits for fonts/finite control animations before measuring resting dimensions,
+without relaxing size bounds or changing the product's animations. Offscreen
+English settings, Italian downgrade, and Japanese startup screenshots were
+visually reviewed; a remaining English startup-button label was localized and
+covered by the translated workflow check. The final twelve affected settings/
+locale cases passed again after that correction. No desktop browser or owner
+screen was used. Portable preview
+assembly/manifest verification follows this source checkpoint.
+
+API references, not copied implementations:
+[Rust file locking](https://doc.rust-lang.org/stable/std/fs/struct.File.html#method.try_lock),
+[Microsoft WOW64 support and DLL restrictions](https://learn.microsoft.com/en-us/windows/win32/winprog64/running-32-bit-applications),
+[Microsoft PE format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format),
+and [Google Platform-Tools](https://developer.android.com/tools/releases/platform-tools).
+Existing author credits, source links, GPL license, and runtime notices remain.
+
 ## Reusable unlock optimization research — November 28, 2026
 
 The current v25 mirror was left running. All probes in this pass were read-only:

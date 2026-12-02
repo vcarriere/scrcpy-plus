@@ -163,12 +163,12 @@ and password helper are not replaced or imported.
     An uncertain/partial attempt blocks further automatic input across restarts.
     Unlock manually once on the same phone/user to recover; do not keep retrying
     a password. Removing the saved password disables enrollment for that device.
-19. Native password replay is new source work: read-only Pixel detection,
-    non-credential private-editor preparation, and synthetic guards passed.
-    The preparation probe read/entered no secret and restored the original phone
-    sleep/panel state. Live password parity is still pending; no live native
-    password success is claimed by this build. Check mirror responsiveness in a
-    scoped test after local enrollment. Fingerprint/face prompts remain on-phone;
+19. Native password replay has passed guarded locked/asleep Pixel startup tests.
+    The latest measured runs verified unlock in 3.836/4.223 seconds and headless
+    video in 4.790/5.337 seconds; these are Wi-Fi test results, not timing guarantees.
+    Broader recovery, interrupted-input, reconnect and platform acceptance remain
+    pending. Check mirror responsiveness in a scoped test after local enrollment.
+    Fingerprint/face prompts remain on-phone;
     PIN/pattern replay and broader compatibility are deferred under backlog 03.
 20. In Advanced, Manage versions now includes independent ADB and SCRCPY choices.
     Verified kept versions remain selectable offline. Fresh ADB downloads must
@@ -239,6 +239,17 @@ and password helper are not replaced or imported.
     4.790/5.337 seconds to first headless video, versus 5.895/7.108 in v23.
     These are individual Wi-Fi/headless measurements. Recovery/parity cases are
     still listed separately in the backlog; no failed password is retried.
+29. Buttons, text fields and selectors now use compact dimensions based on
+    Connect Wirelessly. Long labels can wrap. The manual update action stays
+    matched to its toggle; return arrows retain space for the existing icon.
+    Check narrow windows, larger text, keyboard focus, and full path selection.
+30. Italian and Japanese cover the current settings, version/cache actions,
+    downgrade confirmations, native unlock controls and startup progress.
+    Dynamic error details returned by native tools retain their original wording.
+31. Managed tool downloads, restores and compression share an operating-system
+    file lock across app copies. A competing operation reports that another
+    copy is busy rather than touching the working files. The operating system
+    releases that lock if a copy exits; it does not stop any ADB server.
 
 If another app starts ADB while this test app is paused, it detects the running
 server automatically, resumes device discovery, and enables Stop ADB. No GUI

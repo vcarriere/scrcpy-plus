@@ -108,6 +108,16 @@ below. Automatic checks and automatic installation are separate preferences.
       downloads, extraction failures, locked/in-use files, unsuccessful activation,
       rollback, and restoration after restart. Owner tools and the shared server
       have not been changed as part of implementation verification.
+- [x] Serialize managed ADB/scrcpy download, restore, and compression mutations
+      across cooperating app copies using one persistent OS file lock per managed
+      data directory. Reject contention before changing runtime files, release
+      on normal exit or process termination, preserve existing tools/receipts,
+      and leave read-only version listing available.
+- [x] Fix the real official-package Windows compatibility failure found during
+      acceptance: Google's 37.0.3 Windows archive contains x86 PE32 executables
+      and DLLs, supported on x64 Windows through WOW64. Accept consistent x86 or
+      x64 native packages, while rejecting malformed headers, unsupported
+      machines, and executable/DLL architecture mismatches before execution.
 - [x] Implement conditional compression for kept ADB packages: protect
       the selected client, running server, and loaded Windows files; skip unknown
       server origins and platforms without an equivalent in-use-file guarantee.
@@ -118,10 +128,17 @@ below. Automatic checks and automatic installation are separate preferences.
       Add a local-only **Compress inactive versions** action, processing at most
       two eligible versions per action and reporting remaining work. Include
       manifest overhead in the savings gate; validate equivalent managed paths.
-- [ ] Verify fresh full-SDK compression/restore and real-platform acceptance in
-      the preview. The existing-runtime subset benchmark and synthetic cache
-      tests are separate evidence; they do not prove every complete SDK package
-      will meet the savings/restore thresholds.
+- [x] Benchmark a fresh complete official SDK in a disposable directory using the
+      real managed install/compress/restore APIs. All fourteen SDK/receipt files
+      survived three round trips byte-identically; retained size including the
+      manifest fell from 17,859,871 to 8,403,861 bytes (52.95% saved). Reconstruction
+      and receipt verification took 1.662–1.687 seconds; full restore including
+      executable-version validation took 1.962–2.053 seconds in the debug build.
+      These are local Windows measurements, not a guarantee for every package.
+- [ ] Complete preview selection/restart acceptance for the full SDK and revisit
+      the end-to-end two-second target: version-validation overhead put two of
+      the three complete restore calls slightly above two seconds. The archive
+      reconstruction gate passed, but that is narrower than complete activation.
 
 Acceptance: update a managed ADB installation without changing scrcpy, credentials,
 pairing keys, or active sessions; failed activation retains the working version.
@@ -741,18 +758,26 @@ management, with the same stable-position behavior and saved visibility choice.
 
 ### 17. Review and reduce button and field heights
 
-- [ ] Review the current button and input-field heights, using **Connect
+- [x] Review the current button and input-field heights, using **Connect
       Wirelessly** as the owner's preferred sizing reference. Include the SCRCPY
       and ADB executable path fields and their Browse/Reset buttons.
-- [ ] Reduce excessive height and vertical padding where appropriate. Keep
+- [x] Reduce excessive height and vertical padding where appropriate. Keep
       related buttons and fields aligned, preserve the existing theme and
       typography, and retain the compact update button's alignment with its toggle.
-- [ ] Check text/icon clipping, focus indicators, keyboard operation, narrow
+- [x] Check text/icon clipping, focus indicators, keyboard operation, narrow
       windows, larger text, and display scaling. Keep controls readable and easy
       to use without overlaps.
 
 Acceptance: buttons and fields feel consistently compact, guided by the Connect
 Wirelessly button's proportions, with readable contents and aligned controls.
+
+Implemented with shared two-rem (32 px at default text size) button/field/select
+proportions, wrapping labels and recording-path controls. The update action keeps
+its toggle-matched 1.5 rem, and return navigation retains room for the original
+45 px icon. Ten focused sizing cases cover normal/narrow/larger-text layouts in
+English, Italian, and Japanese, alongside the passing broader headless suite.
+Theme, typography, focus styling, full selectable path values, and toggle/range/
+radio/checkbox sizes are preserved. See the December 1 development checkpoint.
 
 ### 18. Final-project bug review and regression fixes
 
@@ -770,10 +795,18 @@ the original-code review in item 09.
       keep synthetic checks distinct from actual device acceptance.
 - [ ] Revisit unresolved findings from item 09; fix confirmed regressions, run
       affected checks, and record remaining compatibility limits before release.
-- [ ] Complete Italian/Japanese translation coverage and decide whether to wire
-      or remove the original inactive Discord placeholder once a current official
-      destination is known. Include package-install crash recovery, cross-process
-      locking, decompressed-size limits, and real-release/platform acceptance.
+- [x] Complete current Italian/Japanese locale coverage, including version/cache
+      actions, downgrade dialogs, unlock controls, and startup progress. All three
+      locales have 316 matching messages; syntax/parameter checks and translated
+      narrow/larger-text workflows pass. Native/tool diagnostic details stay in
+      their original language; structured native error localization remains future
+      work. Keep exact frontend-error boundary maps synchronized with their source.
+- [x] Add and verify cross-process managed-tool mutation locking, including normal
+      exit/crash release and preserved runtime/receipt files under contention.
+- [ ] Decide whether to wire or remove the original inactive Discord placeholder
+      once a current official destination is known. Complete broader package-install
+      crash recovery, real-release/preview activation and cross-platform acceptance;
+      retain decompressed-size and extraction-limit regressions as code evolves.
 
 ### 19. SCRCPY+ mirror window with status and privacy overlays
 

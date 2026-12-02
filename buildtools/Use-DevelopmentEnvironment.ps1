@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $project_root = Split-Path $PSScriptRoot -Parent
-$node = Join-Path $project_root '.tools\node-v26.13.1-win-x64'
+$node = Join-Path $project_root '.tools\node-v26.14.0-win-x64'
 if (Test-Path -LiteralPath $node) { $env:PATH = $node + ';' + $env:PATH }
 $cargo = Join-Path $env:USERPROFILE '.cargo\bin'
 if (Test-Path -LiteralPath $cargo) { $env:PATH = $cargo + ';' + $env:PATH }
