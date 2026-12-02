@@ -206,6 +206,7 @@ pub fn download_and_extract(base: &Path, url: &str, version: &str) -> Result<Val
   validate_version(version)?;
   validate_release_url(url, version)?;
   let _installing = INSTALLING.try_lock().map_err(|_| "A scrcpy installation is already in progress.")?;
+  let _store = crate::tool_install_lock::acquire(base)?;
   let response = ureq::get(url).config().timeout_global(Some(Duration::from_secs(60))).build().call().map_err(|e| e.to_string())?;
   let bytes = read_archive(response.into_body().into_reader(), MAX_DOWNLOAD)?;
   install_archive(base, url, version, bytes)
@@ -215,6 +216,7 @@ pub fn download_verified(base: &Path, release: &crate::tool_catalog::Release) ->
   validate_version(&release.version)?;
   validate_release_url(&release.url, &release.version)?;
   let _installing = INSTALLING.try_lock().map_err(|_| "A tool installation is already in progress.")?;
+  let _store = crate::tool_install_lock::acquire(base)?;
   let bytes = crate::adb_installer::download_bytes(release)?;
   install_archive_with_policy(base, &release.url, &release.version, bytes, false)
 }
@@ -284,7 +286,7 @@ mod tests {
   impl TestDirectory {
     fn new() -> Self {
       let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-      let path = std::env::temp_dir().join(format!("scrcpy-plus-installer-{}-{}", std::process::id(), nonce));
+      let path = std::env::temp_dir().canonicalize().unwrap().join(format!("scrcpy-plus-installer-{}-{}", std::process::id(), nonce));
       fs::create_dir(&path).unwrap();
       Self { path }
     }

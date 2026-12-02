@@ -265,15 +265,30 @@ fn bounded_text(path: &Path, limit: u64) -> Result<String, String> {
 
 fn adb_path(root: &Path) -> PathBuf { root.join("platform-tools").join(if cfg!(windows) { "adb.exe" } else { "adb" }) }
 
-fn runtime_header(path: &Path) -> Result<(), String> {
-  let mut bytes = vec![0; 4096];
-  let size = fs::File::open(path).map_err(|_| INVALID)?.read(&mut bytes).map_err(|_| INVALID)?;
-  bytes.truncate(size);
+fn pe_machine(bytes: &[u8]) -> Option<u16> {
+  if !bytes.starts_with(b"MZ") { return None; }
+  let offset = u32::from_le_bytes(bytes.get(60..64)?.try_into().ok()?) as usize;
+  if offset < 64 || bytes.get(offset..offset.checked_add(4)?)? != b"PE\0\0" { return None; }
+  let coff = bytes.get(offset.checked_add(4)?..offset.checked_add(24)?)?;
+  let machine = u16::from_le_bytes(coff[..2].try_into().ok()?);
+  let sections = u16::from_le_bytes(coff[2..4].try_into().ok()?);
+  let size = u16::from_le_bytes(coff[16..18].try_into().ok()?) as usize;
+  if !(1..=96).contains(&sections) || u16::from_le_bytes(coff[18..20].try_into().ok()?) & 2 == 0 { return None; }
+  let start = offset.checked_add(24)?;
+  let optional = bytes.get(start..start.checked_add(size)?)?;
+  let magic = u16::from_le_bytes(optional.get(..2)?.try_into().ok()?);
+  // PE32 x86 is supported on x64 Windows through WOW64. The machine and
+  // optional-header magic must agree; accepting MZ alone is insufficient.
+  // https://learn.microsoft.com/en-us/windows/win32/winprog64/running-32-bit-applications
+  match (machine, magic) { (0x014c, 0x010b) if size >= 96 => Some(machine), (0x8664, 0x020b) if size >= 112 => Some(machine), _ => None }
+}
+
+fn runtime_header(path: &Path) -> Result<Option<u16>, String> {
+  let mut bytes = Vec::new();
+  fs::File::open(path).map_err(|_| INVALID)?.take(4096).read_to_end(&mut bytes).map_err(|_| INVALID)?;
+  let machine = pe_machine(&bytes);
   let accepted = match std::env::consts::OS {
-    "windows" => {
-      bytes.starts_with(b"MZ") && bytes.get(60..64).and_then(|offset| Some(u32::from_le_bytes(offset.try_into().ok()?) as usize))
-        .is_some_and(|offset| bytes.get(offset..offset + 4) == Some(b"PE\0\0") && bytes.get(offset + 4..offset + 6) == Some(&0x8664u16.to_le_bytes()))
-    },
+    "windows" => std::env::consts::ARCH == "x86_64" && machine.is_some(),
     "linux" => bytes.starts_with(b"\x7fELF\x02\x01") && bytes.get(18..20) == Some(&0x3eu16.to_le_bytes()),
     "macos" => {
       let cpu = if std::env::consts::ARCH == "aarch64" { 0x0100000cu32 } else { 0x01000007u32 };
@@ -286,15 +301,21 @@ fn runtime_header(path: &Path) -> Result<(), String> {
     _ => false,
   };
   if !accepted { return Err("The downloaded ADB executable does not match this platform and architecture.".into()); }
-  Ok(())
+  Ok(machine)
 }
 
 fn validate_runtime(root: &Path, version: &str) -> Result<(), String> {
   let path = adb_path(root);
   hash_file(&path, LIMITS.file)?;
-  runtime_header(&path)?;
+  let machine = runtime_header(&path)?;
   let package = root.join("platform-tools");
-  if cfg!(windows) { for name in ["AdbWinApi.dll", "AdbWinUsbApi.dll"] { hash_file(&package.join(name), LIMITS.file)?; } }
+  if cfg!(windows) {
+    for name in ["AdbWinApi.dll", "AdbWinUsbApi.dll"] {
+      let path = package.join(name);
+      hash_file(&path, LIMITS.file)?;
+      if runtime_header(&path)? != machine { return Err("The ADB executable and its required DLLs must use the same architecture.".into()); }
+    }
+  }
   hash_file(&package.join("NOTICE.txt"), LIMITS.file)?;
   let properties = bounded_text(&package.join("source.properties"), 16384)?;
   let revisions = properties.lines().filter_map(|line| line.split_once('='))
@@ -437,6 +458,7 @@ fn install(base: &Path, release: &Release, bytes: Vec<u8>, read_version: &mut im
 pub fn download(base: &Path, release: &Release) -> Result<Value, String> {
   validate_adb(release)?;
   let _installing = INSTALLING.try_lock().map_err(|_| "An ADB installation is already in progress.")?;
+  let _store = crate::tool_install_lock::acquire(base)?;
   if let Some(result) = existing(base, release, &mut version_output)? { return Ok(result); }
   if let Ok(cached) = cached(base, &release.version) {
     if cached.receipt.url == release.url && cached.receipt.checksum_type == release.checksum_type
@@ -604,6 +626,7 @@ fn restore_cached(base: &Path, version: &str, mut read_version: Option<&mut dyn 
 
 pub fn restore(base: &Path, version: &str) -> Result<Value, String> {
   let _installing = INSTALLING.try_lock().map_err(|_| "An ADB installation is already in progress.")?;
+  let _store = crate::tool_install_lock::acquire(base)?;
   restore_cached(base, version, Some(&mut version_output))
 }
 
@@ -695,6 +718,7 @@ fn compact_one(base: &Path, version: &str, paths: &[PathBuf], rename: impl Fn(&P
 
 pub fn compact_inactive(base: &Path, protected_paths: &[String]) -> Result<Value, String> {
   let _installing = INSTALLING.try_lock().map_err(|_| "An ADB installation is already in progress.")?;
+  let _store = crate::tool_install_lock::acquire(base)?;
   if protected_paths.is_empty() { return Err("The selected and running ADB paths must be known before compression.".into()); }
   let mut paths = Vec::new();
   for path in protected_paths {
@@ -731,16 +755,25 @@ mod tests {
   impl TestDirectory {
     fn new() -> Self {
       let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-      let path = std::env::temp_dir().join(format!("scrcpy-plus-adb-installer-{}-{}", std::process::id(), nonce));
+      let path = std::env::temp_dir().canonicalize().unwrap().join(format!("scrcpy-plus-adb-installer-{}-{}", std::process::id(), nonce));
       fs::create_dir(&path).unwrap(); Self(path)
     }
   }
   impl Drop for TestDirectory { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
 
+  fn pe_header(machine: u16, magic: u16) -> Vec<u8> {
+    let mut bytes = vec![0; 512];
+    bytes[..2].copy_from_slice(b"MZ"); bytes[60..64].copy_from_slice(&128u32.to_le_bytes()); bytes[128..132].copy_from_slice(b"PE\0\0");
+    bytes[132..134].copy_from_slice(&machine.to_le_bytes()); bytes[134..136].copy_from_slice(&1u16.to_le_bytes());
+    bytes[148..150].copy_from_slice(&(if magic == 0x020b { 240u16 } else { 224u16 }).to_le_bytes());
+    bytes[150..152].copy_from_slice(&2u16.to_le_bytes()); bytes[152..154].copy_from_slice(&magic.to_le_bytes());
+    bytes
+  }
+
   fn native_header() -> Vec<u8> {
     let mut bytes = vec![0; 256];
     match std::env::consts::OS {
-      "windows" => { bytes[..2].copy_from_slice(b"MZ"); bytes[60..64].copy_from_slice(&128u32.to_le_bytes()); bytes[128..132].copy_from_slice(b"PE\0\0"); bytes[132..134].copy_from_slice(&0x8664u16.to_le_bytes()); },
+      "windows" => return pe_header(0x8664, 0x020b),
       "linux" => { bytes[..6].copy_from_slice(b"\x7fELF\x02\x01"); bytes[18..20].copy_from_slice(&0x3eu16.to_le_bytes()); },
       "macos" => { bytes[..4].copy_from_slice(&[0xcf, 0xfa, 0xed, 0xfe]); let cpu = if std::env::consts::ARCH == "aarch64" { 0x0100000cu32 } else { 0x01000007u32 }; bytes[4..8].copy_from_slice(&cpu.to_le_bytes()); },
       _ => {},
@@ -753,10 +786,14 @@ mod tests {
   }
 
   fn archive_with_payload(missing: Option<&str>, source_version: &str, payload: &[u8]) -> Vec<u8> {
+    archive_with_header(missing, source_version, payload, &native_header())
+  }
+
+  fn archive_with_header(missing: Option<&str>, source_version: &str, payload: &[u8], header: &[u8]) -> Vec<u8> {
     let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));
     let executable = if cfg!(windows) { "adb.exe" } else { "adb" };
-    let mut files = vec![(executable, native_header()), ("NOTICE.txt", b"synthetic required notices".to_vec()), ("source.properties", format!("Pkg.Revision = {}\n", source_version).into_bytes()), ("optional-empty", Vec::new()), ("retained-payload", payload.to_vec())];
-    if cfg!(windows) { for name in ["AdbWinApi.dll", "AdbWinUsbApi.dll"] { files.push((name, b"synthetic DLL".to_vec())); } }
+    let mut files = vec![(executable, header.to_vec()), ("NOTICE.txt", b"synthetic required notices".to_vec()), ("source.properties", format!("Pkg.Revision = {}\n", source_version).into_bytes()), ("optional-empty", Vec::new()), ("retained-payload", payload.to_vec())];
+    if cfg!(windows) { for name in ["AdbWinApi.dll", "AdbWinUsbApi.dll"] { files.push((name, header.to_vec())); } }
     for (name, bytes) in files {
       if missing == Some(name) { continue; }
       archive.start_file(format!("platform-tools/{}", name), zip::write::SimpleFileOptions::default()).unwrap();
@@ -937,13 +974,59 @@ mod tests {
     assert!(runtime_header(&executable).is_err());
     let mut header = native_header();
     match std::env::consts::OS {
-      "windows" => header[132..134].copy_from_slice(&0x14cu16.to_le_bytes()),
+      "windows" => header[132..134].copy_from_slice(&0xaa64u16.to_le_bytes()),
       "linux" => header[18..20].copy_from_slice(&0xb7u16.to_le_bytes()),
       "macos" => header[4..8].copy_from_slice(&0u32.to_le_bytes()),
       _ => {},
     }
     fs::write(&executable, header).unwrap();
     assert!(runtime_header(&executable).is_err());
+  }
+
+  #[test]
+  fn windows_pe32_and_pe64_require_matching_machine_magic_and_complete_headers() {
+    assert_eq!(pe_machine(&pe_header(0x014c, 0x010b)), Some(0x014c));
+    assert_eq!(pe_machine(&pe_header(0x8664, 0x020b)), Some(0x8664));
+    for (machine, magic) in [(0xaa64, 0x020b), (0x01c4, 0x010b), (0, 0x010b), (0x014c, 0x020b), (0x8664, 0x010b), (0x014c, 0x0107)] {
+      assert_eq!(pe_machine(&pe_header(machine, magic)), None);
+    }
+    for kind in ["signature", "offset", "optional_size", "truncated", "sections", "not_executable"] {
+      let mut bytes = pe_header(0x014c, 0x010b);
+      match kind {
+        "signature" => bytes[128] = b'X',
+        "offset" => bytes[60..64].copy_from_slice(&u32::MAX.to_le_bytes()),
+        "optional_size" => bytes[148..150].copy_from_slice(&0u16.to_le_bytes()),
+        "truncated" => bytes.truncate(160),
+        "sections" => bytes[134..136].copy_from_slice(&0u16.to_le_bytes()),
+        _ => bytes[150..152].copy_from_slice(&0u16.to_le_bytes()),
+      }
+      assert_eq!(pe_machine(&bytes), None, "accepted {} header", kind);
+    }
+  }
+
+  #[cfg(windows)]
+  #[test]
+  fn windows_x64_hosts_accept_complete_x86_and_x64_packages_without_executing_fixtures() {
+    for (machine, magic) in [(0x014c, 0x010b), (0x8664, 0x020b)] {
+      let root = TestDirectory::new();
+      let bytes = archive_with_header(None, "37.0.3", b"runtime fixture", &pe_header(machine, magic));
+      let result = install(&root.0, &release("37.0.3", &bytes), bytes, &mut fake_version, |from, to| fs::rename(from, to)).unwrap();
+      assert_eq!(result["version"], "37.0.3");
+      assert_eq!(installed(&root.0).unwrap().len(), 1);
+    }
+  }
+
+  #[cfg(windows)]
+  #[test]
+  fn required_windows_dlls_must_be_valid_and_match_the_adb_machine() {
+    for name in ["AdbWinApi.dll", "AdbWinUsbApi.dll"] {
+      for header in [pe_header(0x014c, 0x010b), pe_header(0xaa64, 0x020b), pe_header(0x8664, 0x010b), b"not a PE DLL".to_vec()] {
+        let root = TestDirectory::new();
+        extract(archive(None, "37.0.3"), &root.0, LIMITS).unwrap();
+        fs::write(root.0.join("platform-tools").join(name), header).unwrap();
+        assert!(validate_runtime(&root.0, "37.0.3").is_err());
+      }
+    }
   }
 
   #[test]
@@ -1082,7 +1165,7 @@ mod tests {
   fn retained_manifest_overhead_counts_against_the_savings_gate() {
     let _serial = COMPACTION_TESTS.lock().unwrap_or_else(|error| error.into_inner());
     let root = TestDirectory::new();
-    let bytes = archive_with_payload(None, "37.0.3", &[b'x'; 2048]);
+    let bytes = archive_with_payload(None, "37.0.3", &[b'x'; 768]);
     install(&root.0, &release("37.0.3", &bytes), bytes, &mut fake_version, |from, to| fs::rename(from, to)).unwrap();
     let source = root.0.join("adb/37.0.3");
     let record = receipt(&source).unwrap();

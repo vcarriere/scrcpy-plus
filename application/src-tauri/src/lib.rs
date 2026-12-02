@@ -13,6 +13,9 @@ mod unlock_guard;
 mod unlock_store;
 mod tool_catalog;
 mod adb_installer;
+mod tool_install_lock;
+#[cfg(all(test, windows))]
+mod adb_package_acceptance;
 mod launch_progress;
 use tauri::Manager;
 use system_command::{ scrcpy, adb };
