@@ -170,6 +170,11 @@ launch action. Other ordinary controls keep their two-rem proportions. Seventeen
 focused compact-control/startup cases passed, including the larger launch target
 in English, Italian, and Japanese at normal/narrow/larger-text sizes. The updated
 configuration screenshot was reviewed offscreen; no phone or desktop was used.
+Portable **v27** at `artifacts/adb-controls-preview-v27/Start Test Build.cmd`
+contains this refinement, built from clean `ac5c4d9c4d684fb7d31b81be1c54ddd4227c3890`.
+All 18 hashes, x64 GUI format, and preview profile were verified; it was not
+launched. Executable SHA-256:
+`fffee73364b2f0550e04b1d19eed3d87240a6335f42c6bb95b1c5a0582571cdf`.
 
 API references, not copied implementations:
 [Rust file locking](https://doc.rust-lang.org/stable/std/fs/struct.File.html#method.try_lock),
